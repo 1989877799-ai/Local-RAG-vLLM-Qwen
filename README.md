@@ -1,61 +1,172 @@
-# 📚 Enterprise Local RAG (企业级本地知识库问答系统)
 
-基于 `vLLM` + `FAISS` + `Qwen2.5-7B` 构建的纯本地、物理隔离的检索增强生成 (RAG) 系统。支持企业级非结构化文档解析、高维向量检索与极速推理问答。
+---
+
+# 📚 Enterprise Local RAG
+
+### 企业级本地知识库问答系统
+
+基于 `vLLM` + `FAISS` + `Qwen2.5-7B` 构建的**纯本地化、物理隔离**的检索增强生成（RAG）系统，专为企业级非结构化数据场景设计，提供高性能文档解析、向量检索与低延迟智能问答能力。
+
+---
 
 ## ✨ 核心特性 (Features)
 
-* **🛡️ 100% 物理隔离 (Air-Gapped)**: 大语言模型与 Embedding 模型均实现纯本地化部署，数据零出境，完美契合企业级数据隐私合规要求。
-* **🚀 极致推理吞吐 (vLLM)**: 采用 vLLM 引擎驱动 Qwen2.5-7B，通过精细化显存管理 (PagedAttention) 与 `gpu_memory_utilization` 调优，实现单卡 (24G VRAM) 下多模型平稳共存。
-* **🧠 科学文本切分 (Token-based Chunking)**: 弃用传统的字符截断，深度集成模型底层 Tokenizer，采用带滑动窗口 (Overlap) 的切分策略，彻底消除上下文截断导致的语义丢失。
-* **📉 极限 OOM 抑制**: 针对 Embedding 阶段的动态激活显存峰值 (Activation Memory Spike)，从底层覆写 `batch_size` 限制，保障系统在极限算力下的高可用性。
-* **💻 开箱即用的 Web UI**: 基于 Gradio 构建现代化交互页面，支持 PDF 动态拖拽上传、知识库实时构建与无缝对话体验。
+### 🛡️ 100% 物理隔离（Air-Gapped）
+
+* 大语言模型与 Embedding 模型**完全本地部署**
+* 数据**零出境**，满足企业级数据安全与合规要求
+* 适用于金融、政企、科研等高敏感场景
+
+---
+
+### 🚀 高性能推理引擎（vLLM）
+
+* 基于 `vLLM` 驱动 `Qwen2.5-7B-Instruct`
+* 利用 **PagedAttention** 优化显存使用
+* 支持通过 `gpu_memory_utilization` 精细调优
+* 单卡（24GB VRAM）实现多模型稳定运行
+
+---
+
+### 🧠 语义级文本切分（Token-based Chunking）
+
+* 深度集成模型 Tokenizer，替代传统字符切分
+* 支持 **滑动窗口（Overlap）策略**
+* 有效避免上下文断裂与语义丢失问题
+
+---
+
+### 📉 显存优化与 OOM 抑制
+
+* 针对 Embedding 阶段的显存峰值（Activation Spike）优化
+* 自定义 `batch_size` 控制策略
+* 提升在有限算力环境下的系统稳定性
+
+---
+
+### 💻 即开即用的 Web UI
+
+* 基于 `Gradio` 构建现代化交互界面
+* 支持：
+
+  * PDF 拖拽上传
+  * 实时知识库构建
+  * 多轮对话问答
+* 无需额外前端开发即可部署使用
+
+---
 
 ## 🛠️ 技术栈 (Tech Stack)
 
-* **LLM 推理引擎**: `vLLM`, `Qwen2.5-7B-Instruct`
-* **向量检索与特征**: `FAISS`, `Sentence-Transformers` (`BAAI/bge-m3`)
-* **文档解析与切分**: `PyMuPDF` (`fitz`), `HuggingFace Transformers`
-* **全栈应用框架**: `Gradio`
+| 模块       | 技术选型                          |
+| -------- | ----------------------------- |
+| LLM 推理引擎 | `vLLM`, `Qwen2.5-7B-Instruct` |
+| 向量检索     | `FAISS`                       |
+| 向量模型     | `BAAI/bge-m3`                 |
+| 文档解析     | `PyMuPDF (fitz)`              |
+| 文本处理     | `HuggingFace Transformers`    |
+| Web 框架   | `Gradio`                      |
+
+---
 
 ## ⚙️ 快速启动 (Quick Start)
-________________________________________
-1. 环境准备
-推荐使用 Conda 构建隔离环境，以有效避免底层 PyTorch 算子冲突：
-Bash
-# 创建并激活环境
+
+### 1️⃣ 环境准备
+
+推荐使用 Conda 创建隔离环境，以避免底层依赖冲突：
+
+```bash
 conda create -n rag_env python=3.10 -y
 conda activate rag_env
 
-# 安装核心依赖
 pip install vllm modelscope gradio pymupdf transformers sentence-transformers faiss-cpu
-2. 启动大模型推理后端 (Terminal 1)
-使用 vLLM 部署兼容 OpenAI 接口的服务端：
-Bash
-# 设置镜像加速
+```
+
+---
+
+### 2️⃣ 启动推理服务（Terminal 1）
+
+使用 vLLM 启动兼容 OpenAI API 的服务端：
+
+```bash
 export HF_ENDPOINT=https://hf-mirror.com
 
-# 启动推理引擎
 python -m vllm.entrypoints.openai.api_server \
     --model /本地模型路径/Qwen2.5-7B-Instruct \
     --served-model-name qwen2.5-7b \
     --max-model-len 8192 \
     --gpu-memory-utilization 0.80
-3. 启动交互式网页前端 (Terminal 2)
-Bash
+```
+
+---
+
+### 3️⃣ 启动 Web 前端（Terminal 2）
+
+```bash
 conda activate rag_env
 python web_ui.py
-💡 访问指南：启动成功后，请在浏览器访问 http://localhost:6006 开启对话。
-________________________________________
-## 📄 系统架构 (Architecture)
-系统的核心 RAG（检索增强生成）工作流如下：
-数据处理链路：
-1.	PDF 上传：通过 PyMuPDF 进行高性能文本提取。
-2.	精准切分：利用 Tokenizer 实现基于语义的文档分块（Chunking）。
-3.	向量化：采用 BGE-M3 模型将文本转化为高维向量。
-4.	索引入库：使用 FAISS 构建向量索引，实现毫秒级检索。
-检索生成链路：
-•	召回：基于余弦相似度检索 Top-K 相关上下文。
-•	生成：由 vLLM 引擎驱动，通过 Prompt 注入实现增强生成。
-________________________________________
+```
 
+---
+
+### 🌐 访问方式
+
+服务启动后，在浏览器打开：
+
+```
+http://localhost:6006
+```
+
+即可进入系统进行交互式问答。
+
+---
+
+## 📄 系统架构 (Architecture)
+
+系统基于经典 RAG（Retrieval-Augmented Generation）架构，分为两个核心链路：
+
+---
+
+### 🔄 数据处理链路（Offline Pipeline）
+
+1. **文档上传**
+
+   * 使用 `PyMuPDF` 高效解析 PDF 文本
+
+2. **语义切分**
+
+   * 基于 Tokenizer 进行 Chunk 切分
+   * 引入 Overlap 保持上下文连续性
+
+3. **向量化**
+
+   * 使用 `BGE-M3` 生成高维语义向量
+
+4. **索引构建**
+
+   * 基于 `FAISS` 构建向量索引，实现毫秒级检索
+
+---
+
+### ⚡ 检索生成链路（Online Pipeline）
+
+* **召回（Retrieval）**
+
+  * 基于余弦相似度检索 Top-K 相关片段
+
+* **生成（Generation）**
+
+  * 通过 Prompt 注入上下文
+  * 使用 `vLLM` 驱动模型生成高质量回答
+
+---
+
+## 🎯 适用场景
+
+* 企业内部知识库问答
+* 技术文档检索与辅助开发
+* 法律 / 金融文档分析
+* 私有数据智能检索系统
+
+---
 
