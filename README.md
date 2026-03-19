@@ -18,17 +18,23 @@
 * **全栈应用框架**: `Gradio`
 
 ## ⚙️ 快速启动 (Quick Start)
-
-### 1. 环境准备
-推荐使用 Conda 构建隔离环境以避免底层 PyTorch 算子冲突：
-```bash
+________________________________________
+1. 环境准备
+推荐使用 Conda 构建隔离环境，以有效避免底层 PyTorch 算子冲突：
+Bash
+# 创建并激活环境
 conda create -n rag_env python=3.10 -y
 conda activate rag_env
+
+# 安装核心依赖
 pip install vllm modelscope gradio pymupdf transformers sentence-transformers faiss-cpu
 2. 启动大模型推理后端 (Terminal 1)
+使用 vLLM 部署兼容 OpenAI 接口的服务端：
 Bash
+# 设置镜像加速
+export HF_ENDPOINT=https://hf-mirror.com
 
-export HF_ENDPOINT=[https://hf-mirror.com](https://hf-mirror.com)
+# 启动推理引擎
 python -m vllm.entrypoints.openai.api_server \
     --model /本地模型路径/Qwen2.5-7B-Instruct \
     --served-model-name qwen2.5-7b \
@@ -36,10 +42,20 @@ python -m vllm.entrypoints.openai.api_server \
     --gpu-memory-utilization 0.80
 3. 启动交互式网页前端 (Terminal 2)
 Bash
-
 conda activate rag_env
 python web_ui.py
-启动后，访问 http://localhost:6006 即可开始使用。
+💡 访问指南：启动成功后，请在浏览器访问 http://localhost:6006 开启对话。
+________________________________________
+## 📄 系统架构 (Architecture)
+系统的核心 RAG（检索增强生成）工作流如下：
+数据处理链路：
+1.	PDF 上传：通过 PyMuPDF 进行高性能文本提取。
+2.	精准切分：利用 Tokenizer 实现基于语义的文档分块（Chunking）。
+3.	向量化：采用 BGE-M3 模型将文本转化为高维向量。
+4.	索引入库：使用 FAISS 构建向量索引，实现毫秒级检索。
+检索生成链路：
+•	召回：基于余弦相似度检索 Top-K 相关上下文。
+•	生成：由 vLLM 引擎驱动，通过 Prompt 注入实现增强生成。
+________________________________________
 
-📄 架构示意
-PDF上传 -> PyMuPDF文本提取 -> Tokenizer精确切分 -> BGE-M3向量化 -> FAISS索引入库 -> 余弦相似度召回 Top-K -> vLLM 组装 Prompt 闭卷生成
+
